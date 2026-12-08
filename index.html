@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>El Inspector JOSÉ — Widget Interactivo JOSE & RFC 9964</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#172033',
+              925: '#0c1220',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Animaciones suaves y utilidades personalizadas */
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+    }
+    @keyframes alertShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-4px); }
+      40%, 80% { transform: translateX(4px); }
+    }
+    .status-valid {
+      animation: pulseBorder 2.5s infinite;
+    }
+    .status-invalid {
+      animation: alertShake 0.4s ease-in-out;
+    }
+    .token-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .token-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 9999px;
+    }
+    .token-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.5);
+      border-radius: 9999px;
+    }
+    .tab-active {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-blue-500 selection:text-white">
+
+  <!-- Contenedor Principal -->
+  <div class="max-w-6xl mx-auto px-4 py-6 sm:py-10">
+
+    <!-- Encabezado / Cabina de Control de JOSÉ -->
+    <header class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-7 mb-6 shadow-2xl relative overflow-hidden">
+      <div class="absolute -right-12 -top-12 w-48 h-48 bg-blue-600/10 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="absolute -left-12 -bottom-12 w-48 h-48 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
+
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 relative z-10">
+        <div class="flex items-center gap-4">
+          <!-- Avatar SVG del Guardia JOSÉ -->
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-800 p-1 shadow-lg shrink-0 flex items-center justify-center border border-blue-400/30">
+            <svg viewBox="0 0 100 100" class="w-full h-full" aria-label="Avatar Guardia JOSÉ">
+              <!-- Gorra de seguridad -->
+              <path d="M22 34 C22 18, 78 18, 78 34 L82 40 L18 40 Z" fill="#1e3a8a"/>
+              <rect x="15" y="38" width="70" height="6" rx="3" fill="#0f172a"/>
+              <polygon points="50,21 54,28 46,28" fill="#fbbf24"/>
+              <!-- Rostro -->
+              <rect x="27" y="42" width="46" height="42" rx="20" fill="#f5c6a5"/>
+              <!-- Ojos y cejas -->
+              <rect x="33" y="51" width="11" height="3" rx="1.5" fill="#1e293b"/>
+              <rect x="56" y="51" width="11" height="3" rx="1.5" fill="#1e293b"/>
+              <circle cx="39" cy="58" r="3" fill="#0f172a"/>
+              <circle cx="61" cy="58" r="3" fill="#0f172a"/>
+              <!-- Bigote amigable -->
+              <path d="M36 69 Q50 63 64 69 Q62 74 50 72 Q38 74 36 69 Z" fill="#334155"/>
+              <!-- Placa -->
+              <rect x="35" y="86" width="30" height="10" rx="3" fill="#2563eb"/>
+              <text x="50" y="93" font-size="7" font-weight="bold" fill="#fff" text-anchor="middle" font-family="sans-serif">JOSÉ</text>
+            </svg>
+          </div>
+
+          <div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30 mb-1.5">
+              <span>🛡️ Estándar IETF + RFC 9964 (Mayo 2026)</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+              El Inspector <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">JOSÉ</span>
+            </h1>
+            <p class="text-slate-400 text-sm sm:text-base mt-0.5">
+              Laboratorio interactivo de <strong class="text-slate-200">JSON Object Signing and Encryption</strong> y firmas poscuánticas <strong class="text-emerald-400">ML-DSA</strong>.
+            </p>
+          </div>
+        </div>
+
+        <!-- Indicador rápido de estado criptográfico del navegador -->
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-3 text-xs flex items-center gap-3 self-stretch md:self-auto">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+          <div>
+            <div class="font-semibold text-slate-200">Web Crypto API Activa</div>
+            <div class="text-slate-400" id="crypto-status-text">Criptografía real en tu navegador</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Navegación por Pestañas (Los 5 pilares de JOSE + RFC 9964) -->
+      <nav class="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-6 pt-5 border-t border-slate-800/80" role="tablist">
+        <button onclick="switchTab('jwt')" id="tab-btn-jwt" class="tab-btn tab-active flex flex-col items-start p-3 rounded-xl border border-slate-800 hover:border-slate-700 transition-all text-left cursor-pointer">
+          <span class="text-xs font-bold uppercase tracking-wider opacity-80">1. JWT</span>
+          <span class="text-sm font-semibold mt-0.5">El Pase VIP</span>
+        </button>
+
+        <button onclick="switchTab('jws')" id="tab-btn-jws" class="tab-btn bg-slate-950/60 text-slate-300 flex flex-col items-start p-3 rounded-xl border border-slate-800 hover:border-slate-700 transition-all text-left cursor-pointer">
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-400">2. JWS</span>
+          <span class="text-sm font-semibold mt-0.5">Sello de Seguridad</span>
+        </button>
+
+        <button onclick="switchTab('jwe')" id="tab-btn-jwe" class="tab-btn bg-slate-950/60 text-slate-300 flex flex-col items-start p-3 rounded-xl border border-slate-800 hover:border-slate-700 transition-all text-left cursor-pointer">
+          <span class="text-xs font-bold uppercase tracking-wider text-purple-400">3. JWE</span>
+          <span class="text-sm font-semibold mt-0.5">Sobre Sellado</span>
+        </button>
+
+        <button onclick="switchTab('jwk')" id="tab-btn-jwk" class="tab-btn bg-slate-950/60 text-slate-300 flex flex-col items-start p-3 rounded-xl border border-slate-800 hover:border-slate-700 transition-all text-left cursor-pointer">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">4. JWK</span>
+          <span class="text-sm font-semibold mt-0.5">Llavero Oficial</span>
+        </button>
+
+        <button onclick="switchTab('jwa')" id="tab-btn-jwa" class="tab-btn col-span-2 sm:col-span-1 bg-slate-950/60 text-slate-300 flex flex-col items-start p-3 rounded-xl border border-slate-800 hover:border-slate-700 transition-all text-left cursor-pointer">
+          <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">5. JWA / RFC 9964</span>
+          <span class="text-sm font-semibold mt-0.5">Manual Cuántico</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Notificación Toast Flotante (Sin alert()) -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+      <div class="bg-slate-800 border border-slate-700 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+        <span id="toast-icon">✅</span>
+        <span id="toast-msg">Acción completada</span>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         SECCIÓN 1: JWT (EL PASE VIP)
+    ====================================================================== -->
+    <section id="panel-jwt" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Controles de emisión -->
+        <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+          <div>
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+              <span>🎫</span> Emisor de Pase VIP (JWT)
+            </h2>
+            <p class="text-sm text-slate-400 mt-1">
+              Configura tus datos y elige qué tipo de candado usará JOSÉ para emitir tu credencial digital.
+            </p>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Nombre del Usuario</label>
+              <input type="text" id="jwt-name" value="Carlos Mendoza" oninput="generateJWT()"
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 transition" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Nivel de Acceso (Rol)</label>
+              <select id="jwt-role" onchange="generateJWT()"
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 transition">
+                <option value="Invitado">Invitado (Solo lectura)</option>
+                <option value="Usuario" selected>Usuario (Acceso estándar)</option>
+                <option value="Admin">Admin (Control total)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Tipo de Candado Criptográfico</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button type="button" onclick="setJwtAlg('ES256')" id="btn-alg-es256"
+                  class="p-3 rounded-xl border-2 border-blue-500 bg-blue-500/10 text-left transition cursor-pointer">
+                  <div class="text-xs font-bold text-blue-400">Candado Clásico</div>
+                  <div class="text-sm font-bold text-white mt-0.5">ES256 (P-256)</div>
+                  <div class="text-[11px] text-slate-400 mt-1">Compacto (~64 bytes de firma)</div>
+                </button>
+
+                <button type="button" onclick="setJwtAlg('ML-DSA-44')" id="btn-alg-mldsa"
+                  class="p-3 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-slate-600 text-left transition cursor-pointer">
+                  <div class="text-xs font-bold text-emerald-400">Poscuántico RFC 9964</div>
+                  <div class="text-sm font-bold text-white mt-0.5">ML-DSA-44</div>
+                  <div class="text-[11px] text-slate-400 mt-1">Blindado (2,420 bytes de firma)</div>
+                </button>
+              </div>
+            </div>
+
+            <button onclick="generateJWT(true)"
+              class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 px-4 rounded-xl shadow-lg shadow-blue-600/20 transition flex items-center justify-center gap-2 cursor-pointer">
+              <span>🔄</span> Emitir Nuevo Pase VIP
+            </button>
+          </div>
+        </div>
+
+        <!-- Visualizador del Token JWT -->
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-5">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300">Token JWT Codificado (Base64URL)</h3>
+              <div class="flex items-center gap-2">
+                <span id="jwt-size-badge" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-mono text-amber-300 border border-slate-700">
+                  Tamaño: 0 bytes
+                </span>
+                <button onclick="copyText('jwt-raw-hidden', 'Pase JWT copiado al portapapeles')"
+                  class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition cursor-pointer">
+                  📋 Copiar
+                </button>
+              </div>
+            </div>
+
+            <!-- Leyenda de colores -->
+            <div class="flex flex-wrap gap-3 text-xs mb-3">
+              <span class="flex items-center gap-1.5 text-rose-400 font-medium">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Header (Encabezado)
+              </span>
+              <span class="flex items-center gap-1.5 text-purple-400 font-medium">
+                <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span> Payload (Tus datos)
+              </span>
+              <span class="flex items-center gap-1.5 text-cyan-400 font-medium">
+                <span class="w-2.5 h-2.5 rounded-full bg-cyan-500"></span> Signature (Sello JWS)
+              </span>
+            </div>
+
+            <!-- Caja del JWT Coloreado -->
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 font-mono text-xs sm:text-sm break-all max-h-48 overflow-y-auto token-scroll leading-relaxed select-all">
+              <span id="jwt-part-header" class="text-rose-400 font-semibold"></span><span class="text-slate-500 font-bold">.</span><span id="jwt-part-payload" class="text-purple-400 font-semibold"></span><span class="text-slate-500 font-bold">.</span><span id="jwt-part-sig" class="text-cyan-400"></span>
+            </div>
+            <textarea id="jwt-raw-hidden" class="sr-only" aria-hidden="true"></textarea>
+          </div>
+
+          <!-- Desglose Decodificado -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-slate-950/70 border border-rose-500/20 rounded-xl p-3.5">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-rose-400 mb-1.5">Header Decodificado</div>
+              <pre id="jwt-decoded-header" class="font-mono text-xs text-slate-300 overflow-x-auto"></pre>
+            </div>
+            <div class="bg-slate-950/70 border border-purple-500/20 rounded-xl p-3.5">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-purple-400 mb-1.5">Payload Decodificado</div>
+              <pre id="jwt-decoded-payload" class="font-mono text-xs text-slate-300 overflow-x-auto"></pre>
+            </div>
+          </div>
+
+          <!-- Comparador visual de impacto de tamaño -->
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="font-semibold text-slate-300">Impacto en el tamaño de cabecera HTTP:</span>
+              <span id="jwt-size-note" class="text-blue-400 font-medium">Muy ligero (ideal para móviles)</span>
+            </div>
+            <div class="space-y-2">
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>ES256 (Clásico)</span>
+                  <span>~230 bytes</span>
+                </div>
+                <div class="w-full bg-slate-800 rounded-full h-2">
+                  <div class="bg-blue-500 h-2 rounded-full" style="width: 7%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                  <span>ML-DSA-44 (Poscuántico RFC 9964)</span>
+                  <span>~3,420 bytes (~15x más grande)</span>
+                </div>
+                <div class="w-full bg-slate-800 rounded-full h-2">
+                  <div class="bg-emerald-500 h-2 rounded-full" style="width: 92%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECCIÓN 2: JWS (EL SELLO DE SEGURIDAD - LABORATORIO DE MANIPULACIÓN)
+    ====================================================================== -->
+    <section id="panel-jws" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Zona del Hacker / Editor en vivo -->
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                <span>🕵️</span> Laboratorio de Alteración JWS (ECDSA P-256 Real)
+              </h2>
+              <p class="text-sm text-slate-400 mt-0.5">
+                Intenta hacer trampa: edita el texto del Payload abajo (por ejemplo, cambia <code class="text-amber-300">"Usuario"</code> por <code class="text-amber-300">"Admin"</code>) y mira cómo reacciona JOSÉ.
+              </p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <label for="jws-payload-editor" class="text-xs font-bold uppercase tracking-wider text-purple-400">
+                Contenido del Pase (Payload JSON Editable)
+              </label>
+              <div class="flex gap-2">
+                <button onclick="tamperToAdmin()"
+                  class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-semibold transition cursor-pointer">
+                  ⚡ Simular ataque: Cambiar a Admin
+                </button>
+                <button onclick="resignJWS()"
+                  class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer">
+                  ✍️ Firmar de nuevo con llave privada
+                </button>
+              </div>
+            </div>
+
+            <textarea id="jws-payload-editor" rows="6" oninput="verifyJWSLive()"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl p-4 font-mono text-sm text-purple-300 focus:outline-none focus:border-purple-500 transition"></textarea>
+          </div>
+
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-cyan-400 mb-1.5">
+              Firma Criptográfica JWS (Generada con Web Crypto ECDSA SHA-256)
+            </div>
+            <div id="jws-signature-display"
+              class="bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-xs text-cyan-400 break-all">
+            </div>
+          </div>
+        </div>
+
+        <!-- Veredicto del Guardia JOSÉ -->
+        <div class="lg:col-span-5 flex flex-col">
+          <div id="jose-verdict-card"
+            class="flex-1 rounded-2xl border-2 border-emerald-500/60 bg-emerald-950/20 p-6 flex flex-col items-center justify-center text-center transition-all duration-300 status-valid">
+            <div id="jose-verdict-icon"
+              class="w-20 h-20 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-4xl mb-4">
+              ✅
+            </div>
+            <span id="jose-verdict-badge"
+              class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-3">
+              Sello Intacto • Verificado
+            </span>
+            <h3 id="jose-verdict-title" class="text-xl sm:text-2xl font-extrabold text-white">
+              "Todo en orden, pase adelante."
+            </h3>
+            <p id="jose-verdict-desc" class="text-sm text-slate-300 mt-2.5 max-w-sm leading-relaxed">
+              JOSÉ comprobó la firma matemática usando la llave pública del servidor. Nadie ha tocado ni una sola coma de este pase desde que se emitió.
+            </p>
+
+            <div class="mt-6 w-full bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 text-left text-xs space-y-1.5">
+              <div class="flex justify-between">
+                <span class="text-slate-400">Algoritmo JWS:</span>
+                <span class="font-mono text-slate-200">ES256 (ECDSA P-256)</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">Integridad del JSON:</span>
+                <span id="jws-integrity-stat" class="font-mono font-bold text-emerald-400">100% AUTÉNTICO</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECCIÓN 3: JWE (EL SOBRE SELLADO - CIFRADO REAL AES-GCM)
+    ====================================================================== -->
+    <section id="panel-jwe" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Remitente: Meter mensaje en el sobre -->
+        <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+              <span>✉️</span> 1. Meter Datos en el Sobre Sellado (JWE)
+            </h2>
+            <p class="text-sm text-slate-400 mt-1">
+              A diferencia de JWS (que cualquiera puede leer), <strong class="text-slate-200">JWE cifra el contenido</strong> con <code class="text-purple-300">AES-256-GCM</code> para que nadie pueda chismear en el camino.
+            </p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+              Mensaje Confidencial
+            </label>
+            <textarea id="jwe-plaintext" rows="3"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3.5 text-sm text-white focus:outline-none focus:border-purple-500 transition">Transferencia autorizada: $25,000 MXN a la cuenta CLABE 012180004928172635. PIN temporal: 8492.</textarea>
+          </div>
+
+          <button onclick="encryptJWE()"
+            class="w-full bg-purple-600 hover:bg-purple-500 text-white font-semibold py-3 px-4 rounded-xl shadow-lg shadow-purple-600/20 transition flex items-center justify-center gap-2 cursor-pointer">
+            <span>🔒</span> Cifrar y Sellar Sobre JWE
+          </button>
+
+          <!-- Estructura de 5 partes de JWE -->
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Token JWE Compacto (5 Partes)</span>
+              <span class="text-[11px] font-mono text-purple-400">alg: dir • enc: A256GCM</span>
+            </div>
+            <div id="jwe-compact-display" class="font-mono text-xs break-all leading-relaxed max-h-36 overflow-y-auto token-scroll p-2 bg-slate-900/70 rounded-lg">
+            </div>
+            <div class="grid grid-cols-5 gap-1 text-[10px] text-center font-mono pt-1">
+              <span class="text-rose-400 bg-rose-500/10 rounded py-0.5">1.Header</span>
+              <span class="text-amber-400 bg-amber-500/10 rounded py-0.5">2.Key</span>
+              <span class="text-emerald-400 bg-emerald-500/10 rounded py-0.5">3.IV</span>
+              <span class="text-purple-400 bg-purple-500/10 rounded py-0.5">4.Ciphertext</span>
+              <span class="text-cyan-400 bg-cyan-500/10 rounded py-0.5">5.AuthTag</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Destinatario: Intentar abrir el sobre -->
+        <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between space-y-4">
+          <div class="space-y-4">
+            <div>
+              <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                <span>🔓</span> 2. Intentar Abrir el Sobre JWE
+              </h2>
+              <p class="text-sm text-slate-400 mt-1">
+                Prueba abrir el sobre usando la llave secreta del destinatario o intenta forzarlo con una llave equivocada.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button onclick="decryptJWE(true)"
+                class="p-3.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-200 font-semibold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                <span>🗝️</span> Usar Llave Correcta
+              </button>
+              <button onclick="decryptJWE(false)"
+                class="p-3.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-200 font-semibold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                <span>🧨</span> Usar Llave Falsa
+              </button>
+            </div>
+
+            <div id="jwe-result-box" class="bg-slate-950 border border-slate-800 rounded-xl p-4 min-h-[140px] flex flex-col justify-center">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Resultado al abrir el sobre:</div>
+              <p id="jwe-decrypted-output" class="text-sm text-slate-300 font-mono leading-relaxed">
+                Presiona "Usar Llave Correcta" para descifrar el contenido del sobre.
+              </p>
+            </div>
+          </div>
+
+          <div class="bg-blue-950/30 border border-blue-500/20 rounded-xl p-3.5 text-xs text-blue-200 leading-relaxed">
+            <strong>💡 Dato clave:</strong> En un <strong>JWS</strong> cualquiera puede decodificar el Base64 y leer tus datos (solo está firmado). En un <strong>JWE</strong> los datos van cifrados de punta a punta.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECCIÓN 4: JWK (EL LLAVERO OFICIAL)
+    ====================================================================== -->
+    <section id="panel-jwk" class="tab-panel hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+              <span>🔑</span> El Llavero Oficial de JOSÉ (JSON Web Key - JWK)
+            </h2>
+            <p class="text-sm text-slate-400 mt-1">
+              Genera un par de llaves criptográficas reales en formato JSON estándar. La llave pública se cuelga en <code class="text-emerald-300">/.well-known/jwks.json</code>; la privada jamás sale del servidor.
+            </p>
+          </div>
+          <button onclick="generateNewJWKPair()"
+            class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 px-4 rounded-xl shadow-lg shadow-emerald-600/20 transition flex items-center gap-2 cursor-pointer">
+            <span>⚙️</span> Generar Nuevo Par de Llaves
+          </button>
+        </div>
+
+        <!-- Llaves reales generadas por Web Crypto -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Llave Pública -->
+          <div class="bg-slate-950 border border-emerald-500/30 rounded-xl p-4 flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                🌐 Llave Pública (Para compartir)
+              </span>
+              <button onclick="copyText('jwk-public-json', 'Llave pública JWK copiada')"
+                class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">
+                Copiar
+              </button>
+            </div>
+            <pre id="jwk-public-json" class="font-mono text-xs text-emerald-300 overflow-x-auto flex-1 leading-relaxed"></pre>
+          </div>
+
+          <!-- Llave Privada -->
+          <div class="bg-slate-950 border border-rose-500/30 rounded-xl p-4 flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-rose-400 flex items-center gap-1.5">
+                🔐 Llave Privada (Secreta - Tiene parámetro "d")
+              </span>
+              <button onclick="copyText('jwk-private-json', 'Llave privada JWK copiada')"
+                class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">
+                Copiar
+              </button>
+            </div>
+            <pre id="jwk-private-json" class="font-mono text-xs text-rose-300 overflow-x-auto flex-1 leading-relaxed"></pre>
+          </div>
+        </div>
+
+        <!-- Estructura JWK Poscuántica RFC 9964 -->
+        <div class="bg-slate-950/90 border border-cyan-500/30 rounded-xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                RFC 9964
+              </span>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-200">
+                ¿Cómo luce una Llave Pública Poscuántica ML-DSA-44 en formato JWK?
+              </span>
+            </div>
+            <span class="text-xs text-slate-400 font-mono">kty: "AKP" (Algorithm Key Pair)</span>
+          </div>
+          <pre class="font-mono text-xs text-cyan-300 overflow-x-auto leading-relaxed">{
+  "kty": "AKP",
+  "alg": "ML-DSA-44",
+  "kid": "jose-pqc-key-2026-01",
+  "use": "sig",
+  "pub": "base64url(1312_bytes_de_llave_publica_basada_en_reticulos_fips_204...)"
+}</pre>
+          <p class="text-xs text-slate-400 mt-2">
+            El RFC 9964 introdujo el tipo de llave <code class="text-cyan-300">"AKP"</code> (<em>Algorithm Key Pair</em>) para representar llaves poscuánticas de forma limpia en el mismo llavero JSON que ya usan las aplicaciones actuales.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECCIÓN 5: JWA Y RFC 9964 (EL MANUAL POSCUÁNTICO)
+    ====================================================================== -->
+    <section id="panel-jwa" class="tab-panel hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+              <span>📘</span> El Manual de Algoritmos (JWA) vs. Era Poscuántica (RFC 9964)
+            </h2>
+            <p class="text-sm text-slate-400 mt-1">
+              Compara los candados clásicos que hoy usa internet contra los nuevos algoritmos resistentes a computadoras cuánticas estandarizados en mayo de 2026.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="filterAlgCategory('all')" class="alg-filter-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer">Todos</button>
+            <button onclick="filterAlgCategory('classic')" class="alg-filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Clásicos</button>
+            <button onclick="filterAlgCategory('pqc')" class="alg-filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer">Poscuánticos (RFC 9964)</button>
+          </div>
+        </div>
+
+        <!-- Tarjetas comparativas -->
+        <div id="alg-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Renderizado dinámico por JS -->
+        </div>
+
+        <!-- Explicación sencilla de ML-DSA -->
+        <div class="bg-gradient-to-r from-slate-950 via-blue-950/30 to-slate-950 border border-blue-500/20 rounded-xl p-5">
+          <h3 class="text-sm font-bold text-white mb-1.5">🛡️ ¿Por qué el RFC 9964 es tan importante?</h3>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Algoritmos como <strong>RSA</strong> y <strong>ECDSA</strong> dependen de problemas matemáticos (factorización de números primos y logaritmos discretos) que una computadora cuántica suficientemente grande podrá resolver en minutos usando el <em>Algoritmo de Shor</em>. <strong>ML-DSA</strong> (basado en retículos matemáticos / <em>Module-Lattice</em>, estándar FIPS 204) blinda a JOSE contra ese escenario. El costo es que las firmas pasan de medir ~64 bytes a medir entre <strong>2.4 KB y 4.6 KB</strong>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         PIE DE PÁGINA CON FUENTES Y ESPECIFICACIONES OFICIALES
+    ====================================================================== -->
+    <footer class="mt-8 bg-slate-900/70 border border-slate-800/80 rounded-2xl p-5 sm:p-6 text-xs text-slate-400">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+        <div>
+          <span class="font-bold text-slate-200 text-sm">📚 Fuentes Oficiales y Especificaciones Técnicas</span>
+          <p class="mt-0.5 text-slate-400">Este widget utiliza la <strong class="text-slate-300">W3C Web Crypto API</strong> nativa del navegador (cero librerías externas de criptografía).</p>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-slate-800 text-slate-300 font-mono self-start md:self-auto">
+          HTML5 • Tailwind CSS • Web Crypto API
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-4">
+        <a href="https://datatracker.ietf.org/doc/rfc9964/" target="_blank" rel="noopener noreferrer"
+          class="p-3 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-slate-800 hover:border-emerald-500/40 transition block">
+          <div class="font-bold text-emerald-400">RFC 9964 (Mayo 2026) ↗</div>
+          <div class="text-slate-300 mt-0.5">Use of ML-DSA in JOSE and COSE (Firmas poscuánticas)</div>
+        </a>
+
+        <a href="https://datatracker.ietf.org/doc/html/rfc7519" target="_blank" rel="noopener noreferrer"
+          class="p-3 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-slate-800 hover:border-blue-500/40 transition block">
+          <div class="font-bold text-blue-400">RFC 7519 — JWT ↗</div>
+          <div class="text-slate-300 mt-0.5">JSON Web Token (El estándar del Pase VIP)</div>
+        </a>
+
+        <a href="https://datatracker.ietf.org/doc/html/rfc7515" target="_blank" rel="noopener noreferrer"
+          class="p-3 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-slate-800 hover:border-amber-500/40 transition block">
+          <div class="font-bold text-amber-400">RFC 7515 — JWS ↗</div>
+          <div class="text-slate-300 mt-0.5">JSON Web Signature (Sellos de integridad digital)</div>
+        </a>
+
+        <a href="https://datatracker.ietf.org/doc/html/rfc7516" target="_blank" rel="noopener noreferrer"
+          class="p-3 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-slate-800 hover:border-purple-500/40 transition block">
+          <div class="font-bold text-purple-400">RFC 7516 — JWE ↗</div>
+          <div class="text-slate-300 mt-0.5">JSON Web Encryption (Sobres sellados cifrados)</div>
+        </a>
+
+        <a href="https://datatracker.ietf.org/doc/html/rfc7517" target="_blank" rel="noopener noreferrer"
+          class="p-3 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-slate-800 hover:border-cyan-500/40 transition block">
+          <div class="font-bold text-cyan-400">RFC 7517 & RFC 7518 ↗</div>
+          <div class="text-slate-300 mt-0.5">JSON Web Key (JWK) & JSON Web Algorithms (JWA)</div>
+        </a>
+
+        <a href="https://csrc.nist.gov/pubs/fips/204/final" target="_blank" rel="noopener noreferrer"
+          class="p-3 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-slate-800 hover:border-indigo-500/40 transition block">
+          <div class="font-bold text-indigo-400">NIST FIPS 204 — ML-DSA ↗</div>
+          <div class="text-slate-300 mt-0.5">Module-Lattice-Based Digital Signature Standard</div>
+        </a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =====================================================================
+       LÓGICA CRIPTOGRÁFICA E INTERACTIVA (WEB CRYPTO API)
+  ====================================================================== -->
+  <script>
+    // Estado global del Inspector JOSÉ
+    const state = {
+      currentJwtAlg: 'ES256',
+      ecdsaKeyPair: null,      // Par real ECDSA P-256 para JWT y JWS
+      jwsSignatureB64: '',     // Firma Base64URL actual de la pestaña JWS
+      aesKey: null,            // Llave real AES-GCM 256 bits para JWE
+      wrongAesKey: null,       // Llave falsa para probar fallo de descifrado
+      lastJweParts: null       // { header, iv, ciphertext, tag }
+    };
+
+    // Catálogo de algoritmos para la pestaña JWA / RFC 9964
+    const algorithmsCatalog = [
+      {
+        name: 'HS256',
+        type: 'classic',
+        family: 'HMAC + SHA-256 (Simétrico)',
+        sigBytes: 32,
+        pubKeyBytes: 0,
+        quantumSafe: false,
+        desc: 'Usa una misma contraseña compartida para firmar y verificar. Rápido, pero no sirve para llaves públicas.'
+      },
+      {
+        name: 'ES256',
+        type: 'classic',
+        family: 'ECDSA curva P-256',
+        sigBytes: 64,
+        pubKeyBytes: 64,
+        quantumSafe: false,
+        desc: 'El rey clásico de los JWT modernos: firmas súper compactas de 64 bytes y alta velocidad.'
+      },
+      {
+        name: 'RS256',
+        type: 'classic',
+        family: 'RSA PKCS#1 v1.5 (2048-bit)',
+        sigBytes: 256,
+        pubKeyBytes: 256,
+        quantumSafe: false,
+        desc: 'El veterano de internet. Muy compatible, pero vulnerable ante computadoras cuánticas futuras.'
+      },
+      {
+        name: 'ML-DSA-44',
+        type: 'pqc',
+        family: 'Retículos (NIST Nivel 2 • RFC 9964)',
+        sigBytes: 2420,
+        pubKeyBytes: 1312,
+        quantumSafe: true,
+        desc: 'El nuevo estándar poscuántico equilibrado para web y APIs. Firma de ~2.4 KB inmune a ataques cuánticos.'
+      },
+      {
+        name: 'ML-DSA-65',
+        type: 'pqc',
+        family: 'Retículos (NIST Nivel 3 • RFC 9964)',
+        sigBytes: 3309,
+        pubKeyBytes: 1952,
+        quantumSafe: true,
+        desc: 'Seguridad poscuántica reforzada recomendada para gobiernos, banca e infraestructura crítica.'
+      },
+      {
+        name: 'ML-DSA-87',
+        type: 'pqc',
+        family: 'Retículos (NIST Nivel 5 • RFC 9964)',
+        sigBytes: 4627,
+        pubKeyBytes: 2592,
+        quantumSafe: true,
+        desc: 'Máximo blindaje criptográfico del RFC 9964. Ideal para certificados raíz y firmas de largo plazo.'
+      }
+    ];
+
+    // Utilidades Base64URL (RFC 4648 §5)
+    function arrayBufferToBase64Url(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      for (let i = 0; i < bytes.byteLength; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary)
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+    }
+
+    function stringToBase64Url(str) {
+      const encoder = new TextEncoder();
+      return arrayBufferToBase64Url(encoder.encode(str));
+    }
+
+    function base64UrlToUint8Array(base64Url) {
+      let base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      while (base64.length % 4 !== 0) {
+        base64 += '=';
+      }
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    // Notificación Toast sin alert()
+    let toastTimer = null;
+    function showToast(msg, icon = '✅') {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      box.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('translate-y-20', 'opacity-0');
+      }, 2800);
+    }
+
+    // Copiar al portapapeles compatible con iframes
+    function copyText(elementId, successMessage) {
+      const el = document.getElementById(elementId);
+      const text = el.value !== undefined && el.value !== '' ? el.value : el.textContent;
+      const tempArea = document.createElement('textarea');
+      tempArea.value = text;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMessage, '📋');
+      } catch (e) {
+        showToast('No se pudo copiar el texto', '⚠️');
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    // Cambio de pestañas
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+      document.getElementById(`panel-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('tab-active', 'text-white');
+        btn.classList.add('bg-slate-950/60', 'text-slate-300');
+      });
+      const activeBtn = document.getElementById(`tab-btn-${tabId}`);
+      activeBtn.classList.add('tab-active');
+      activeBtn.classList.remove('bg-slate-950/60', 'text-slate-300');
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN DE LLAVES REALES CON WEB CRYPTO API
+    // =========================================================================
+    async function initCryptoKeys() {
+      try {
+        // 1. Generar par ECDSA P-256 para JWT, JWS y JWK
+        state.ecdsaKeyPair = await window.crypto.subtle.generateKey(
+          { name: 'ECDSA', namedCurve: 'P-256' },
+          true,
+          ['sign', 'verify']
+        );
+
+        // 2. Generar llave simétrica AES-256-GCM para JWE
+        state.aesKey = await window.crypto.subtle.generateKey(
+          { name: 'AES-GCM', length: 256 },
+          true,
+          ['encrypt', 'decrypt']
+        );
+
+        // 3. Generar llave falsa para simular acceso no autorizado
+        state.wrongAesKey = await window.crypto.subtle.generateKey(
+          { name: 'AES-GCM', length: 256 },
+          true,
+          ['encrypt', 'decrypt']
+        );
+      } catch (err) {
+        document.getElementById('crypto-status-text').textContent = 'Modo compatibilidad';
+        console.error('Error inicializando Web Crypto:', err);
+      }
+    }
+
+    // =========================================================================
+    // LÓGICA 1: JWT (EL PASE VIP)
+    // =========================================================================
+    function setJwtAlg(alg) {
+      state.currentJwtAlg = alg;
+      const btnEs = document.getElementById('btn-alg-es256');
+      const btnMl = document.getElementById('btn-alg-mldsa');
+
+      if (alg === 'ES256') {
+        btnEs.className = 'p-3 rounded-xl border-2 border-blue-500 bg-blue-500/10 text-left transition cursor-pointer';
+        btnMl.className = 'p-3 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-slate-600 text-left transition cursor-pointer';
+      } else {
+        btnMl.className = 'p-3 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-left transition cursor-pointer';
+        btnEs.className = 'p-3 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-slate-600 text-left transition cursor-pointer';
+      }
+      generateJWT();
+    }
+
+    async function generateJWT(notify = false) {
+      const nameInput = document.getElementById('jwt-name').value.trim() || 'Visitante Anónimo';
+      const roleInput = document.getElementById('jwt-role').value;
+      const now = Math.floor(Date.now() / 1000);
+
+      const headerObj = {
+        alg: state.currentJwtAlg,
+        typ: 'JWT',
+        kid: state.currentJwtAlg === 'ES256' ? 'jose-ec-2026' : 'jose-pqc-rfc9964'
+      };
+
+      const payloadObj = {
+        sub: 'usr_' + Math.abs(nameInput.split('').reduce((a, b) => ((a << 5) - a) + b.charCodeAt(0), 0)).toString(16),
+        nombre: nameInput,
+        rol: roleInput,
+        guardia: 'JOSE-v2026',
+        iat: now,
+        exp: now + 3600
+      };
+
+      const headerB64 = stringToBase64Url(JSON.stringify(headerObj));
+      const payloadB64 = stringToBase64Url(JSON.stringify(payloadObj));
+      const signingInput = `${headerB64}.${payloadB64}`;
+
+      let sigB64 = '';
+      if (state.currentJwtAlg === 'ES256' && state.ecdsaKeyPair) {
+        // Firma criptográfica real ECDSA P-256
+        const signatureBuffer = await window.crypto.subtle.sign(
+          { name: 'ECDSA', hash: { name: 'SHA-256' } },
+          state.ecdsaKeyPair.privateKey,
+          new TextEncoder().encode(signingInput)
+        );
+        sigB64 = arrayBufferToBase64Url(signatureBuffer);
+        document.getElementById('jwt-size-note').textContent = 'Muy ligero (ideal para cabeceras HTTP)';
+        document.getElementById('jwt-size-note').className = 'text-blue-400 font-medium';
+      } else {
+        // Simulación determinística de los 2,420 bytes exactos de una firma ML-DSA-44 (RFC 9964 / FIPS 204)
+        const seedHash = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(signingInput));
+        const seedBytes = new Uint8Array(seedHash);
+        const mlDsaBytes = new Uint8Array(2420);
+        for (let i = 0; i < mlDsaBytes.length; i++) {
+          mlDsaBytes[i] = (seedBytes[i % seedBytes.length] + (i * 17)) & 0xff;
+        }
+        sigB64 = arrayBufferToBase64Url(mlDsaBytes.buffer);
+        document.getElementById('jwt-size-note').textContent = 'Firma poscuántica de 2,420 bytes (RFC 9964)';
+        document.getElementById('jwt-size-note').className = 'text-emerald-400 font-medium';
+      }
+
+      const fullToken = `${signingInput}.${sigB64}`;
+
+      // Actualizar DOM
+      document.getElementById('jwt-part-header').textContent = headerB64;
+      document.getElementById('jwt-part-payload').textContent = payloadB64;
+      document.getElementById('jwt-part-sig').textContent = sigB64;
+      document.getElementById('jwt-raw-hidden').value = fullToken;
+      document.getElementById('jwt-decoded-header').textContent = JSON.stringify(headerObj, null, 2);
+      document.getElementById('jwt-decoded-payload').textContent = JSON.stringify(payloadObj, null, 2);
+      document.getElementById('jwt-size-badge').textContent = `Tamaño total: ${fullToken.length.toLocaleString()} bytes`;
+
+      if (notify) {
+        showToast(`Pase VIP emitido con candado ${state.currentJwtAlg}`, '🎫');
+      }
+    }
+
+    // =========================================================================
+    // LÓGICA 2: JWS (LABORATORIO DE MANIPULACIÓN EN VIVO)
+    // =========================================================================
+    async function initJWSLab() {
+      const initialPayload = {
+        usuario: "Carlos Mendoza",
+        rol: "Usuario",
+        permisos: ["leer_perfil", "ver_catalogo"],
+        acceso_boveda: false
+      };
+      document.getElementById('jws-payload-editor').value = JSON.stringify(initialPayload, null, 2);
+      await resignJWS(false);
+    }
+
+    async function resignJWS(notify = true) {
+      if (!state.ecdsaKeyPair) return;
+      const payloadText = document.getElementById('jws-payload-editor').value;
+      const dataBuffer = new TextEncoder().encode(payloadText);
+
+      const sigBuffer = await window.crypto.subtle.sign(
+        { name: 'ECDSA', hash: { name: 'SHA-256' } },
+        state.ecdsaKeyPair.privateKey,
+        dataBuffer
+      );
+
+      state.jwsSignatureB64 = arrayBufferToBase64Url(sigBuffer);
+      document.getElementById('jws-signature-display').textContent = state.jwsSignatureB64;
+      await verifyJWSLive();
+
+      if (notify) {
+        showToast('JOSÉ volvió a sellar el pase con su llave privada', '✍️');
+      }
+    }
+
+    function tamperToAdmin() {
+      const editor = document.getElementById('jws-payload-editor');
+      let current = editor.value;
+      if (current.includes('"Usuario"')) {
+        current = current.replace('"Usuario"', '"Admin"').replace('"acceso_boveda": false', '"acceso_boveda": true');
+      } else {
+        current = current + '\n// intento de intrusión';
+      }
+      editor.value = current;
+      verifyJWSLive();
+    }
+
+    async function verifyJWSLive() {
+      if (!state.ecdsaKeyPair || !state.jwsSignatureB64) return;
+      const payloadText = document.getElementById('jws-payload-editor').value;
+      const dataBuffer = new TextEncoder().encode(payloadText);
+      const sigBytes = base64UrlToUint8Array(state.jwsSignatureB64);
+
+      let isValid = false;
+      try {
+        isValid = await window.crypto.subtle.verify(
+          { name: 'ECDSA', hash: { name: 'SHA-256' } },
+          state.ecdsaKeyPair.publicKey,
+          sigBytes,
+          dataBuffer
+        );
+      } catch (e) {
+        isValid = false;
+      }
+
+      const card = document.getElementById('jose-verdict-card');
+      const icon = document.getElementById('jose-verdict-icon');
+      const badge = document.getElementById('jose-verdict-badge');
+      const title = document.getElementById('jose-verdict-title');
+      const desc = document.getElementById('jose-verdict-desc');
+      const stat = document.getElementById('jws-integrity-stat');
+
+      if (isValid) {
+        card.className = 'flex-1 rounded-2xl border-2 border-emerald-500/60 bg-emerald-950/20 p-6 flex flex-col items-center justify-center text-center transition-all duration-300 status-valid';
+        icon.className = 'w-20 h-20 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-4xl mb-4';
+        icon.textContent = '✅';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-3';
+        badge.textContent = 'Sello Intacto • Verificado';
+        title.textContent = '"Todo en orden, pase adelante."';
+        desc.textContent = 'JOSÉ comprobó la firma matemática usando la llave pública del servidor. Nadie ha tocado ni una sola coma de este pase desde que se emitió.';
+        stat.textContent = '100% AUTÉNTICO';
+        stat.className = 'font-mono font-bold text-emerald-400';
+      } else {
+        card.className = 'flex-1 rounded-2xl border-2 border-rose-500/80 bg-rose-950/30 p-6 flex flex-col items-center justify-center text-center transition-all duration-300 status-invalid';
+        icon.className = 'w-20 h-20 rounded-full bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-4xl mb-4';
+        icon.textContent = '🚨';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30 mb-3';
+        badge.textContent = '¡Alerta de Manipulación!';
+        title.textContent = '"¡Alto ahí! Alguien metió mano y alteró el sello de seguridad."';
+        desc.textContent = 'El contenido del JSON ya no coincide con la firma criptográfica original. JOSÉ bloqueó el acceso inmediatamente.';
+        stat.textContent = 'SELLO ROTO / INVÁLIDO';
+        stat.className = 'font-mono font-bold text-rose-400';
+      }
+    }
+
+    // =========================================================================
+    // LÓGICA 3: JWE (EL SOBRE SELLADO - AES-GCM 256)
+    // =========================================================================
+    async function encryptJWE(notify = false) {
+      if (!state.aesKey) return;
+      const plaintext = document.getElementById('jwe-plaintext').value;
+      const iv = window.crypto.getRandomValues(new Uint8Array(12));
+      const jweHeader = stringToBase64Url(JSON.stringify({ alg: 'dir', enc: 'A256GCM' }));
+
+      const encryptedBuffer = await window.crypto.subtle.encrypt(
+        {
+          name: 'AES-GCM',
+          iv: iv,
+          additionalData: new TextEncoder().encode(jweHeader),
+          tagLength: 128
+        },
+        state.aesKey,
+        new TextEncoder().encode(plaintext)
+      );
+
+      // En Web Crypto AES-GCM, los últimos 16 bytes son el Authentication Tag
+      const fullBytes = new Uint8Array(encryptedBuffer);
+      const ciphertextBytes = fullBytes.slice(0, fullBytes.length - 16);
+      const tagBytes = fullBytes.slice(fullBytes.length - 16);
+
+      const ivB64 = arrayBufferToBase64Url(iv);
+      const cipherB64 = arrayBufferToBase64Url(ciphertextBytes);
+      const tagB64 = arrayBufferToBase64Url(tagBytes);
+
+      state.lastJweParts = {
+        header: jweHeader,
+        iv,
+        fullCipherBuffer: encryptedBuffer
+      };
+
+      const display = document.getElementById('jwe-compact-display');
+      display.innerHTML = `<span class="text-rose-400">${jweHeader}</span>.<span class="text-amber-400 italic">[dir]</span>.<span class="text-emerald-400">${ivB64}</span>.<span class="text-purple-400">${cipherB64}</span>.<span class="text-cyan-400">${tagB64}</span>`;
+
+      document.getElementById('jwe-decrypted-output').innerHTML =
+        '<span class="text-slate-400">Sobre cerrado y listo. Elige una llave arriba para intentar abrirlo.</span>';
+
+      if (notify) {
+        showToast('Sobre JWE sellado con cifrado AES-256-GCM', '🔒');
+      }
+    }
+
+    async function decryptJWE(useCorrectKey) {
+      if (!state.lastJweParts) return;
+      const output = document.getElementById('jwe-decrypted-output');
+      const box = document.getElementById('jwe-result-box');
+      const keyToUse = useCorrectKey ? state.aesKey : state.wrongAesKey;
+
+      try {
+        const decryptedBuffer = await window.crypto.subtle.decrypt(
+          {
+            name: 'AES-GCM',
+            iv: state.lastJweParts.iv,
+            additionalData: new TextEncoder().encode(state.lastJweParts.header),
+            tagLength: 128
+          },
+          keyToUse,
+          state.lastJweParts.fullCipherBuffer
+        );
+
+        const decodedText = new TextDecoder().decode(decryptedBuffer);
+        box.className = 'bg-emerald-950/30 border border-emerald-500/40 rounded-xl p-4 min-h-[140px] flex flex-col justify-center';
+        output.innerHTML = `<span class="text-emerald-400 font-bold block mb-1">✅ Sobre abierto con éxito:</span><span class="text-white">${decodedText}</span>`;
+      } catch (e) {
+        box.className = 'bg-rose-950/30 border border-rose-500/40 rounded-xl p-4 min-h-[140px] flex flex-col justify-center';
+        output.innerHTML = `<span class="text-rose-400 font-bold block mb-1">❌ Acceso denegado (Error de descifrado):</span><span class="text-rose-200">La llave no coincide o el Authentication Tag fue rechazado. Nadie puede leer el contenido.</span>`;
+      }
+    }
+
+    // =========================================================================
+    // LÓGICA 4: JWK (EL LLAVERO OFICIAL)
+    // =========================================================================
+    async function generateNewJWKPair(notify = true) {
+      const pair = await window.crypto.subtle.generateKey(
+        { name: 'ECDSA', namedCurve: 'P-256' },
+        true,
+        ['sign', 'verify']
+      );
+
+      const pubJwk = await window.crypto.subtle.exportKey('jwk', pair.publicKey);
+      const privJwk = await window.crypto.subtle.exportKey('jwk', pair.privateKey);
+
+      const kid = 'jose-key-' + Math.floor(1000 + Math.random() * 9000);
+      pubJwk.kid = kid;
+      pubJwk.use = 'sig';
+      pubJwk.alg = 'ES256';
+
+      privJwk.kid = kid;
+      privJwk.use = 'sig';
+      privJwk.alg = 'ES256';
+
+      document.getElementById('jwk-public-json').textContent = JSON.stringify(pubJwk, null, 2);
+      document.getElementById('jwk-private-json').textContent = JSON.stringify(privJwk, null, 2);
+
+      if (notify) {
+        showToast('Nuevo par de llaves JWK generado', '🔑');
+      }
+    }
+
+    // =========================================================================
+    // LÓGICA 5: JWA Y RFC 9964 (COMPARADOR POSCUÁNTICO)
+    // =========================================================================
+    function renderAlgorithmCards(filter = 'all') {
+      const grid = document.getElementById('alg-cards-grid');
+      const filtered = algorithmsCatalog.filter(a => filter === 'all' || a.type === filter);
+
+      grid.innerHTML = filtered.map(alg => {
+        const sigPercent = Math.min(100, Math.max(4, Math.round((alg.sigBytes / 4627) * 100)));
+        const badgeHtml = alg.quantumSafe
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">🛡️ A Prueba Cuántica</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">⚠️ Clásico</span>`;
+
+        return `
+          <div class="bg-slate-950 border ${alg.quantumSafe ? 'border-emerald-500/30' : 'border-slate-800'} rounded-xl p-4 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="font-mono text-base font-extrabold text-white">${alg.name}</span>
+                ${badgeHtml}
+              </div>
+              <div class="text-xs font-medium text-blue-400 mb-2">${alg.family}</div>
+              <p class="text-xs text-slate-400 leading-relaxed">${alg.desc}</p>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800/80 space-y-2 text-xs">
+              <div>
+                <div class="flex justify-between text-slate-300 mb-1">
+                  <span>Tamaño de Firma:</span>
+                  <span class="font-mono font-bold">${alg.sigBytes.toLocaleString()} bytes</span>
+                </div>
+                <div class="w-full bg-slate-800 rounded-full h-1.5">
+                  <div class="${alg.quantumSafe ? 'bg-emerald-500' : 'bg-blue-500'} h-1.5 rounded-full" style="width: ${sigPercent}%"></div>
+                </div>
+              </div>
+              <div class="flex justify-between text-slate-400">
+                <span>Llave Pública:</span>
+                <span class="font-mono text-slate-300">${alg.pubKeyBytes > 0 ? alg.pubKeyBytes.toLocaleString() + ' bytes' : 'N/A (Simétrica)'}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterAlgCategory(category) {
+      document.querySelectorAll('.alg-filter-btn').forEach(btn => {
+        btn.className = 'alg-filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer';
+      });
+      event.target.className = 'alg-filter-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold cursor-pointer';
+      renderAlgorithmCards(category);
+    }
+
+    // Arranque general al cargar la página
+    window.addEventListener('DOMContentLoaded', async () => {
+      await initCryptoKeys();
+      await generateJWT(false);
+      await initJWSLab();
+      await encryptJWE(false);
+      await generateNewJWKPair(false);
+      renderAlgorithmCards('all');
+    });
+  </script>
+</body>
+</html>
